@@ -113,7 +113,7 @@ def UDP(source='0.0.0.0:0', dest=None, ready=None, received=None, sent=None, int
   return nodetoolkit.createUDP(source, dest, ready, received, sent, intf)
 
 # A managed SSH connection ('shell' mode) for executing commands (includes instrumentation)
-# (see https://github.com/museumsvictoria/nodel/wiki/Scripting-Toolkit:-SSH-usage)
+# (see https://github.com/museumsvictoria/nodel/wiki/Scripting-Toolkit-SSH-usage)
 def SSH(dest=None, connected=None, received=None, sent=None, disconnected=None, timeout=None, sendDelimiters='\n', receiveDelimiters='\r\n',
         username=None, password=None, echoDisabled=False):
   return nodetoolkit.createSSH(dest, connected, received, sent, disconnected, timeout, sendDelimiters, receiveDelimiters, username, password, echoDisabled)
@@ -197,6 +197,75 @@ class Timer:
   
   def isStopped(self):
       return self.wrapper.isStopped()
+
+# A managed CRON schedule using standard five-field UNIX expressions
+# ('<minute> <hour> <day-of-month> <month> <day-of-week>', names like MON or JAN allowed,
+#  Sunday as 0 or 7; the host timezone applies unless an IANA 'timezone' is given)
+# e.g. Cron(lambda: console.info('school run!'), '30 8 * * MON-FRI')
+# (raises when the expression or timezone is invalid)
+class Cron:
+  def __init__(self, func, expression, timezone=None, stopped=False):
+      self.wrapper = nodetoolkit.createCron(func, expression, timezone, stopped)
+
+  def setExpression(self, expression):
+      self.wrapper.setExpression(expression)
+
+  def getExpression(self):
+      return self.wrapper.getExpression()
+
+  def setTimezone(self, timezone):
+      self.wrapper.setTimeZone(timezone)
+
+  def getTimezone(self):
+      return self.wrapper.getTimeZone()
+
+  # a human-readable description e.g. 'at 09:00 on Mondays to Fridays'
+  def getDescription(self):
+      return self.wrapper.getDescription()
+
+  # when this schedule will next fire (None when stopped or when it can never fire)
+  def getNextExecution(self):
+      return self.wrapper.getNextExecution()
+
+  # the most recent occurrence of the expression before now (None if none)
+  def getPreviousExecution(self):
+      return self.wrapper.getPreviousExecution()
+
+  # when the callback actually last fired (None if never)
+  def getLastFired(self):
+      return self.wrapper.getLastFired()
+
+  def start(self):
+      self.wrapper.start()
+
+  def stop(self):
+      self.wrapper.stop()
+
+  def isStarted(self):
+      return self.wrapper.isStarted()
+
+  def isStopped(self):
+      return self.wrapper.isStopped()
+
+from org.nodel.cron import CronExpressions as _CronExpressions
+
+# Returns None when a CRON expression is valid, otherwise the failure reason
+def cron_validate(expression):
+    return _CronExpressions.validate(expression)
+
+# A human-readable description of a CRON expression (raises when invalid)
+def cron_describe(expression):
+    return _CronExpressions.describe(expression)
+
+# The next execution of a CRON expression after now as a DateTime, or None if it can never fire
+# (optional IANA timezone; raises when the expression or timezone is invalid)
+def cron_next(expression, timezone=None):
+    return _CronExpressions.nextExecution(expression, timezone)
+
+# The most recent execution of a CRON expression before now as a DateTime, or None
+# (optional IANA timezone; raises when the expression or timezone is invalid)
+def cron_previous(expression, timezone=None):
+    return _CronExpressions.previousExecution(expression, timezone)
 
 # Create a node (on-the-fly)
 def Node(nodeName):
